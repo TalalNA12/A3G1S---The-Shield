@@ -1,0 +1,2 @@
+# CLI + nice console output (optional but helpful)
+rich==13.7.1
