@@ -1,7 +1,9 @@
 # utils.py
+from __future__ import annotations
 import re
-from typing import List
+from typing import List, Optional
 
+# Matches domain-like tokens (labels up to 63 chars, final TLD 2..63)
 DOMAIN_RE = re.compile(
     r"\b((?:[a-zA-Z0-9-]{1,63}\.)+[a-zA-Z]{2,63})\b"
 )
@@ -23,8 +25,14 @@ def normalize(text: str) -> str:
     return re.sub(r"\s+", " ", text.strip().lower())
 
 def extract_domains(text: str) -> List[str]:
-    """Return all domain-like tokens from text."""
-    return list({m.group(1).lower() for m in DOMAIN_RE.finditer(text)})
+    """
+    Return all domain-like tokens from text.
+    Uses capture group 1 (the domain) from DOMAIN_RE.
+    """
+    if not text:
+        return []
+    # Use group(1) to avoid trailing punctuation and keep canonical case-lowered
+    return sorted({m.group(1).lower() for m in DOMAIN_RE.finditer(text)})
 
 def _looks_numeric_weak(s: str) -> bool:
     """Heuristics for very weak numeric passwords."""
@@ -36,8 +44,15 @@ def _looks_numeric_weak(s: str) -> bool:
         return True
     return False
 
-def contains_weak_password(text: str) -> str | None:
-    """Return a weak password value found in text (prefer captured values), or None."""
+def contains_weak_password(text: str) -> Optional[str]:
+    """
+    Return a weak password value found in text (prefer captured values), or None.
+
+    Priority:
+    1) Explicit assignments (password/pwd/passcode/pin) -> value judged
+    2) Standalone weak tokens (except bare 'password' unless self-assigned)
+    3) Generic repeated digits anywhere (e.g., 'code 777777')
+    """
     low = text.lower()
 
     # 1) Prefer explicit "password <value>" forms and judge the value.
