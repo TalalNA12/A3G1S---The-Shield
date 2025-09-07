@@ -1,4 +1,3 @@
-# tests/test_detector.py
 # Pytest tests that stub the 'checker' module so no network or path issues.
 
 import sys
@@ -16,7 +15,6 @@ def _install_checker_stub(monkeypatch, trust_score: int = 50, extra_flags: Optio
 
     class StubChecker:
         def __init__(self, *_args, **_kwargs):
-            # Intentionally minimal; placeholder avoids "empty method" warnings.
             self._placeholder = None
 
         def check(self, domain: str):
@@ -30,7 +28,6 @@ def _install_checker_stub(monkeypatch, trust_score: int = 50, extra_flags: Optio
     class StubReconConfig:
         # detector imports ReconConfig(timeout_seconds=...), so accept **kwargs
         def __init__(self, **kwargs):
-            # Store for potential assertions later if desired
             self.kwargs = kwargs
 
     mod.DomainChecker = StubChecker

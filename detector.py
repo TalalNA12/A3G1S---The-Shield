@@ -1,13 +1,14 @@
 """
-A3G1S — Phase 2 Detector
+A3G1S — Phase 2/3 Detector
 - Phase 1 rules (domains/phrases/weak passwords)
 - Phase 2 recon (WHOIS/DNS/TLD) via DomainChecker
-- Conservative merge: final = clamp(text_score + worst_recon_penalty, 0..100)
+- Phase 3 ML (optional): blend ML probability if artifacts exist
 """
 
 from dataclasses import dataclass, field
-from typing import List, Tuple
+from typing import List, Tuple, Optional
 import re
+import os
 
 from utils import normalize, extract_domains, contains_weak_password
 from checker import DomainChecker, ReconConfig  # timeout control
@@ -65,6 +66,9 @@ class DetectionResult:
     flags: List[str] = field(default_factory=list)
     score: int = 0
     risk: str = "LOW"
+    # Phase-3 extras (optional)
+    details: Optional[dict] = None
+    ml_prob: Optional[float] = None  # kept for UI compatibility
 
 # ----------------------------- Small helpers --------------------------------
 
@@ -84,6 +88,9 @@ def _dedup_flags(flags: List[str]) -> List[str]:
             out.append(f)
             seen.add(f)
     return out
+
+def _clamp(x: float, lo: float = 0.0, hi: float = 100.0) -> float:
+    return max(lo, min(hi, x))
 
 # ----------------------------- Scoring helpers ------------------------------
 
@@ -124,9 +131,43 @@ def _recon_flags(domains: List[str], enable_recon: bool, recon_timeout: float | 
         worst_penalty = max(worst_penalty, penalty)
     return worst_penalty, flags
 
+# ----------------------------- ML helper ------------------------------------
+
+def _ml_prob_0_100(text: str, models_dir: str) -> Optional[float]:
+    """
+    Returns ML probability in 0..100 if Phase-3 artifacts exist, else None:
+      - models/vectorizer.joblib (CharTfidf wrapper)
+      - models/classifier.joblib (LogisticRegression)
+    """
+    vec_p = os.path.join(models_dir, "vectorizer.joblib")
+    clf_p = os.path.join(models_dir, "classifier.joblib")
+    if not (os.path.exists(vec_p) and os.path.exists(clf_p)):
+        return None
+    try:
+        import joblib  # lazy import
+        from scipy.sparse import hstack, csr_matrix
+        from ml.features import engineered_features  # local module
+        tfidf = joblib.load(vec_p)   # CharTfidf wrapper (has .transform)
+        clf   = joblib.load(clf_p)   # LogisticRegression
+        x_tfidf = tfidf.transform([text or ""])
+        x_eng   = engineered_features([text or ""])
+        X       = hstack([x_tfidf, csr_matrix(x_eng)])
+        prob01  = float(clf.predict_proba(X)[:, 1][0])
+        return _clamp(prob01 * 100.0)
+    except Exception:
+        # If anything goes wrong (missing scipy, corrupt model, etc.), just skip ML.
+        return None
+
 # ----------------------------- Main API -------------------------------------
 
-def detect(message: str, enable_recon: bool = True, recon_timeout: float | None = None) -> DetectionResult:
+def detect(
+    message: str,
+    enable_recon: bool = True,
+    recon_timeout: float | None = None,
+    *,
+    use_ml: bool = True,
+    models_dir: str = "models",
+) -> DetectionResult:
     """
     Analyze a message for scam indicators.
 
@@ -134,9 +175,11 @@ def detect(message: str, enable_recon: bool = True, recon_timeout: float | None 
         message: Raw message text.
         enable_recon: If True, runs domain reconnaissance (WHOIS/DNS/TLD).
         recon_timeout: Timeout (seconds) for DNS/WHOIS calls. If None, defaults to 2.0.
+        use_ml: If True, blend Phase-3 ML probability if model artifacts exist.
+        models_dir: Directory containing vectorizer.joblib and classifier.joblib.
 
     Returns:
-        DetectionResult(message, flags, score 0..100, risk label)
+        DetectionResult(message, flags, score 0..100, risk label, details.ml_prob if ML used)
     """
     res = DetectionResult(message=message)
 
@@ -145,6 +188,8 @@ def detect(message: str, enable_recon: bool = True, recon_timeout: float | None 
         res.flags = []
         res.score = 0
         res.risk = "LOW"
+        res.details = {"ml_prob": None}
+        res.ml_prob = None
         return res
 
     domains = extract_domains(message)
@@ -154,15 +199,31 @@ def detect(message: str, enable_recon: bool = True, recon_timeout: float | None 
     p_score, p_flags = _password_flags(message)
     ph_score, ph_flags = _phrase_flags(message)
 
-    res.score = min(MAX_SCORE, d_score + p_score + ph_score)
-    res.flags.extend(d_flags + p_flags + ph_flags)
+    base_score = min(MAX_SCORE, d_score + p_score + ph_score)
+    flags: List[str] = []
+    flags.extend(d_flags + p_flags + ph_flags)
 
     # Phase 2 — recon (add worst domain penalty)
     recon_penalty, recon_flags = _recon_flags(domains, enable_recon, recon_timeout)
-    res.score = min(MAX_SCORE, res.score + recon_penalty)
-    res.flags.extend(recon_flags)
+    base_score = min(MAX_SCORE, base_score + recon_penalty)
+    flags.extend(recon_flags)
+
+    # Phase 3 — optional ML blend
+    ml_prob = _ml_prob_0_100(message, models_dir) if use_ml else None
+    if ml_prob is not None:
+        blended = 0.6 * base_score + 0.4 * ml_prob
+        # 🔒 monotonic: keep the higher of (base_score, blended)
+        final_score = int(round(_clamp(max(base_score, blended))))
+        if ml_prob >= 70:
+            flags.append(f"ML model signal (prob≈{ml_prob:.0f}%)")
+    else:
+        final_score = int(round(_clamp(base_score)))
 
     # Finalize
-    res.flags = _dedup_flags(res.flags)
+    flags = _dedup_flags(flags)
+    res.flags = flags
+    res.score = final_score
     res.risk = _risk_label(res.score)
+    res.details = {"ml_prob": None if ml_prob is None else round(ml_prob, 2)}
+    res.ml_prob = None if ml_prob is None else round(ml_prob, 2)
     return res
