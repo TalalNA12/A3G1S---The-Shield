@@ -1,7 +1,7 @@
-# utils.py
 from __future__ import annotations
 import re
-from typing import List, Optional
+import os
+from typing import List, Optional, Dict, Any
 
 # Matches domain-like tokens (labels up to 63 chars, final TLD 2..63)
 DOMAIN_RE = re.compile(
@@ -20,9 +20,11 @@ _PWD_VALUE_RE = re.compile(
     flags=re.IGNORECASE,
 )
 
+
 def normalize(text: str) -> str:
     """Lowercase + collapse spaces for simpler matching."""
     return re.sub(r"\s+", " ", text.strip().lower())
+
 
 def extract_domains(text: str) -> List[str]:
     """
@@ -34,6 +36,7 @@ def extract_domains(text: str) -> List[str]:
     # Use group(1) to avoid trailing punctuation and keep canonical case-lowered
     return sorted({m.group(1).lower() for m in DOMAIN_RE.finditer(text)})
 
+
 def _looks_numeric_weak(s: str) -> bool:
     """Heuristics for very weak numeric passwords."""
     # 6+ identical digits, e.g., 111111, 0000000
@@ -43,6 +46,7 @@ def _looks_numeric_weak(s: str) -> bool:
     if s in ("123456", "1234567", "12345678", "123456789", "012345", "0123456"):
         return True
     return False
+
 
 def contains_weak_password(text: str) -> Optional[str]:
     """
@@ -77,3 +81,54 @@ def contains_weak_password(text: str) -> Optional[str]:
         return "repeated-digit"
 
     return None
+
+
+# ---------------- Phase 4 helpers ----------------
+
+# Load .env.local once (safe no-op if not present)
+def load_env_file(path: str = ".env.local") -> None:
+    """Load key=value pairs from .env.local into os.environ (without overwriting)."""
+    if not os.path.exists(path):
+        return
+    try:
+        with open(path, "r", encoding="utf-8") as fh:
+            for line in fh:
+                line = line.strip()
+                if not line or line.startswith("#"):
+                    continue
+                if "=" not in line:
+                    continue
+                key, val = line.split("=", 1)
+                key, val = key.strip(), val.strip()
+                if key and key not in os.environ:
+                    os.environ[key] = val
+    except Exception:
+        # fail-open: never crash if env file is malformed
+        return
+
+
+# tomllib is stdlib in 3.11+, else use tomli
+try:
+    import tomllib as _toml  # type: ignore[attr-defined]
+except Exception:  # pragma: no cover
+    import tomli as _toml  # type: ignore
+
+
+def load_toml(path: str) -> Dict[str, Any]:
+    """Load a TOML file into a dict, or {} if missing/error."""
+    if not path or not os.path.exists(path):
+        return {}
+    try:
+        with open(path, "rb") as fh:
+            return _toml.load(fh)
+    except Exception:
+        return {}
+
+
+def redact_api_key(value: Optional[str]) -> str:
+    """Return API key partially redacted for logs/printing."""
+    if not value:
+        return "<none>"
+    if len(value) <= 6:
+        return "***"
+    return value[:3] + "..." + value[-3:]

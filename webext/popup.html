@@ -1,0 +1,100 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <title>A3G1S</title>
+  <link rel="stylesheet" href="styles/popup_vortex.css">
+  <style>
+    :root {
+      --bg: #080b12; --card:#0b0f18; --muted:#98a6bd; --fg:#e8eef7;
+      --acc:#00e5ff; --crit:#e53935; --hi:#ff7043; --med:#ffc107; --lo:#6aa9ff;
+    }
+    body { margin: 0; background: var(--bg); color: var(--fg); font: 13px system-ui, -apple-system, Segoe UI, Roboto, Arial; width: 360px; }
+    header { padding: 10px 12px; border-bottom: 1px solid rgba(255,255,255,.06); display:flex; align-items:center; gap:8px; }
+
+    /* Vortex orb */
+    header .dot {
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 30% 30%, #ff0033, #8000ff 70%);
+      box-shadow:
+        0 0 8px #ff0033,
+        0 0 12px #8000ff,
+        0 0 20px rgba(0,229,255,0.6);
+      animation: vortexPulse 1.8s infinite alternate;
+    }
+
+    @keyframes vortexPulse {
+      from {
+        transform: scale(0.9);
+        box-shadow:
+          0 0 6px #ff0033,
+          0 0 10px #8000ff,
+          0 0 15px rgba(0,229,255,0.5);
+      }
+      to {
+        transform: scale(1.2);
+        box-shadow:
+          0 0 12px #ff0033,
+          0 0 18px #8000ff,
+          0 0 25px rgba(0,229,255,0.9);
+      }
+    }
+
+    .wrap { padding: 12px; }
+    textarea { width: 100%; height: 120px; background: var(--card); color: var(--fg); border: 1px solid rgba(255,255,255,.08); border-radius: 10px; padding: 8px; }
+    .row { display:flex; gap:8px; align-items:center; margin-top:8px; flex-wrap:wrap; }
+    button { background: var(--card); color: var(--fg); border:1px solid rgba(255,255,255,.12); border-radius: 10px; padding: 6px 10px; cursor: pointer; }
+    a { color: var(--lo); text-decoration: none; }
+    .pill { padding:2px 6px; border-radius:10px; background:#0f1420; border:1px solid rgba(255,255,255,.08); margin-left:6px; }
+    .summary { border:1px solid rgba(255,255,255,.08); border-radius:10px; padding: 8px; margin-top:10px; min-height:44px; }
+    .out { display:none; white-space: pre-wrap; font-size:12px; background:#0f1420; padding:8px; border-radius:10px; border:1px solid rgba(255,255,255,.08); margin-top:8px; }
+    .muted { color: var(--muted); }
+    footer { padding: 8px 12px; border-top: 1px solid rgba(255,255,255,.06); display:flex; gap:8px; justify-content: space-between; align-items:center; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="dot"></div>
+    <div><b>A3G1S — The Shield</b> <span class="muted">Vortex</span></div>
+  </header>
+
+  <div class="wrap">
+    <textarea id="txt" placeholder="Paste text to scan…"></textarea>
+    <div class="row">
+      <button id="scan" title="Ctrl+Enter">Scan</button>
+      <button id="scanPage">Scan Full Page</button>
+      <a href="options.html" target="_blank" rel="noopener">Options</a>
+      <span id="status" class="muted"></span>
+    </div>
+
+    <!-- Vortex card -->
+    <div id="summary" class="summary result-card" data-risk="LOW"></div>
+
+    <div class="row">
+      <button id="toggleJson">Show JSON</button>
+      <button id="copyJson">Copy JSON</button>
+      <button id="exportCsv">Export History CSV</button>
+    </div>
+
+    <div id="out" class="out"></div>
+
+    <div class="summary" id="historyBox">
+      <b>History</b> <span class="muted" id="histCount"></span>
+      <div id="historyList" class="muted" style="margin-top:6px;"></div>
+    </div>
+    <div class="summary" id="metricsBox">
+      <b>Metrics</b>
+      <div id="metrics" class="muted" style="margin-top:6px;"></div>
+    </div>
+  </div>
+
+  <footer>
+    <span class="muted">A3G1S v0.6.3</span>
+    <a class="muted" href="#" id="refresh">Refresh</a>
+  </footer>
+
+  <script src="popup.js"></script>
+</body>
+</html>

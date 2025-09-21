@@ -1,0 +1,30 @@
+# ---------------- Intel provider configuration ----------------
+[intel]
+enabled = true
+per_provider_timeout_seconds = 2.5
+retries = 1
+backoff_ms = 250
+providers = ["virustotal", "urlscan"]
+fail_open = true
+
+[intel.weights]
+malicious_hit = 25
+suspicious_hit = 10
+new_domain_bonus = 8
+max_bonus = 35
+
+# ---------------- Cache configuration ----------------
+[cache]
+path = "data/cache/intel.sqlite3"
+ttl_seconds = 86400        # default: 1 day
+max_rows = 50000
+
+# ---------------- Phase 5: Operator defaults ----------------
+[operator]
+# Default risk threshold (exit 1 if score >= threshold)
+threshold = 70
+
+# Toggle defaults (can be overridden with CLI flags)
+allow_recon = true
+allow_ml = true
+allow_intel = true

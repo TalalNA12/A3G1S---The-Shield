@@ -1,0 +1,26 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <title>A3G1S Options</title>
+  <style>
+    :root { --bg:#080b12; --card:#0b0f18; --fg:#e8eef7; --muted:#98a6bd; }
+    body { background: var(--bg); color: var(--fg); font: 13px system-ui, -apple-system, Segoe UI, Roboto, Arial; margin: 16px; width: 480px; }
+    label { display:block; margin-top:10px; }
+    input[type="text"], input[type="password"] { width: 100%; background: var(--card); color: var(--fg); border:1px solid rgba(255,255,255,.08); border-radius:8px; padding:8px; }
+    .muted { color: var(--muted); font-size:12px; }
+    button { margin-top:12px; background: var(--card); color: var(--fg); border:1px solid rgba(255,255,255,.12); border-radius:10px; padding:6px 10px; cursor:pointer; }
+  </style>
+</head>
+<body>
+  <h3>A3G1S — Options</h3>
+  <label>API Base <input id="apiBase" type="text" placeholder="http://127.0.0.1:8787" /></label>
+  <label>API Token (optional) <input id="apiToken" type="password" placeholder="Only if server requires it" /></label>
+  <label><input id="enable_recon" type="checkbox" /> Enable recon</label>
+  <label><input id="enable_ml" type="checkbox" /> Enable ML</label>
+  <label><input id="enable_intel" type="checkbox" /> Enable intel</label>
+  <div class="muted">If your server sets <code>A3G1S_API_TOKEN</code>, paste the same token here.</div>
+  <button id="save">Save</button> <span id="status" class="muted"></span>
+  <script src="options.js"></script>
+</body>
+</html>

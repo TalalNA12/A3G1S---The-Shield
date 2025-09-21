@@ -1,0 +1,80 @@
+/* Ares Vortex toast + modal, MV3-safe (no external assets) */
+
+@keyframes a3g1s-glow { from { box-shadow: 0 0 0 rgba(0,0,0,0); } to { box-shadow: 0 0 24px rgba(255,0,51,.35); } }
+@keyframes a3g1s-scanline { 
+  0% { background-position: 0 -30px; } 
+  100% { background-position: 0 0; } 
+}
+@keyframes a3g1s-glitch {
+  0% { transform: translate(0); }
+  20% { transform: translate(-1px, 0); }
+  40% { transform: translate(1px, 0); }
+  60% { transform: translate(-0.5px, 0); }
+  80% { transform: translate(0.5px, 0); }
+  100% { transform: translate(0); }
+}
+
+.a3g1s-toast {
+  position: fixed;
+  right: 16px;
+  bottom: 16px;
+  z-index: 2147483647;
+  max-width: 380px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: #0b0e13;
+  color: #e8eef7;
+  font: 13px/1.4 system-ui, -apple-system, Segoe UI, Roboto, Arial;
+  border-left: 6px solid #6AA9FF;
+  backdrop-filter: blur(3px);
+  animation: a3g1s-glitch .6s ease-in-out, a3g1s-scanline 3s linear infinite;
+  background-image: repeating-linear-gradient(transparent 0 2px, rgba(255,255,255,.04) 2px 3px);
+}
+
+.a3g1s-toast[data-level="LOW"] { border-left-color: #6AA9FF; }
+.a3g1s-toast[data-level="MEDIUM"] { border-left-color: #FFC107; }
+.a3g1s-toast[data-level="HIGH"] { border-left-color: #FF7043; }
+.a3g1s-toast[data-level="CRITICAL"], .a3g1s-toast[data-level="error"] { border-left-color: #E53935; animation: a3g1s-glow 1.2s ease-in-out alternate infinite; }
+
+.a3g1s-toast-text { white-space: pre-wrap; }
+.a3g1s-toast-btn {
+  margin-top: 8px;
+  border: 1px solid rgba(255,255,255,.12);
+  background: rgba(255,255,255,.06);
+  color: #e8eef7;
+  border-radius: 8px;
+  padding: 6px 10px;
+  cursor: pointer;
+}
+
+.a3g1s-modal-overlay {
+  position: fixed; inset: 0; z-index: 2147483647;
+  background: rgba(0,0,0,.6);
+  display: grid; place-items: center;
+}
+
+.a3g1s-modal {
+  width: min(680px, 92vw);
+  max-height: 84vh;
+  overflow: auto;
+  background: #0b0e13;
+  color: #e8eef7;
+  border-radius: 14px;
+  padding: 14px;
+  border: 1px solid rgba(255,255,255,.1);
+  box-shadow: 0 24px 60px rgba(0,0,0,.45);
+}
+
+.a3g1s-modal-hdr { font-weight: 700; margin-bottom: 8px; }
+.a3g1s-modal-pre {
+  background: #0f1420;
+  border: 1px solid rgba(255,255,255,.08);
+  border-radius: 10px;
+  padding: 10px; white-space: pre-wrap;
+  font-size: 12px;
+}
+.a3g1s-modal-row { display: flex; gap: 8px; margin-top: 10px; }
+.a3g1s-modal-row button {
+  padding: 6px 10px; border-radius: 8px; cursor: pointer;
+  background: rgba(255,255,255,.06); color: #e8eef7; border: 1px solid rgba(255,255,255,.12);
+}

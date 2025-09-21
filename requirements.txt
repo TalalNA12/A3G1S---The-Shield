@@ -2,3 +2,17 @@ rich>=13.7
 dnspython>=2.6
 python-whois>=0.9
 pytest>=8.0
+scikit-learn>=1.3
+joblib>=1.3
+pandas>=2.2
+numpy>=1.26
+
+# Phase 4: external reputation & caching
+httpx>=0.27.0
+respx>=0.21.1          # for mocking providers in tests
+tomli>=2.0.1; python_version < "3.11"
+
+
+fastapi>=0.111
+uvicorn[standard]>=0.30
+pydantic>=2.7
